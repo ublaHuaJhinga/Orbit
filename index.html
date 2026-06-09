@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0f0f0f"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<meta name="apple-mobile-web-app-title" content="Orbit"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.svg"/>
+<title>Orbit</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,300;1,9..144,500&display=swap');
+
+:root {
+  --bg: #0f0f0e;
+  --bg2: #181817;
+  --bg3: #222220;
+  --border: #2e2e2b;
+  --border2: #3d3d3a;
+  --text: #e8e6df;
+  --text2: #9e9b92;
+  --text3: #5c5a54;
+  --accent: #d4a853;
+  --accent2: #a07830;
+  --blue: #5b9bd5;
+  --blue-bg: #1a2535;
+  --pink: #c97090;
+  --pink-bg: #2a1820;
+  --teal: #4daa88;
+  --teal-bg: #152420;
+  --amber: #d4843a;
+  --amber-bg: #261a10;
+  --purple: #9b7fd4;
+  --purple-bg: #1e1830;
+  --font-display: 'Fraunces', serif;
+  --font-mono: 'DM Mono', monospace;
+  --r: 10px;
+  --r-sm: 6px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* Layout */
+.app { display: flex; flex-direction: column; min-height: 100dvh; max-width: 680px; margin: 0 auto; }
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar-title { font-family: var(--font-display); font-size: 22px; font-weight: 500; color: var(--accent); letter-spacing: -0.02em; font-style: italic; }
+.topbar-sub { font-size: 11px; color: var(--text3); font-family: var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; }
+.main { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+
+/* Nav tabs */
+.tabs { display: flex; gap: 4px; background: var(--bg2); border-radius: var(--r-sm); padding: 4px; }
+.tab { flex: 1; padding: 7px 6px; border-radius: 4px; font-size: 11px; font-family: var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; border: none; background: transparent; color: var(--text3); transition: all 0.15s; }
+.tab.active { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); }
+
+/* Views */
+.view { display: none; flex-direction: column; gap: 16px; }
+.view.active { display: flex; }
+
+/* Section label */
+.slabel { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 4px; font-family: var(--font-mono); }
+
+/* Interest cards */
+.interest-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.interest-card::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--card-accent, var(--border2));
+  border-radius: 3px 0 0 3px;
+}
+.interest-card:hover { border-color: var(--border2); background: var(--bg3); }
+.ic-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ic-name { font-family: var(--font-display); font-size: 17px; font-weight: 500; color: var(--text); }
+.ic-orbit-tag {
+  font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 99px;
+  border: 1px solid; white-space: nowrap; flex-shrink: 0;
+  font-family: var(--font-mono);
+}
+.ic-note { font-size: 12px; color: var(--text3); line-height: 1.5; margin-bottom: 8px; font-style: italic; }
+.ic-note.has-note { color: var(--text2); }
+.ic-dots { display: flex; gap: 4px; align-items: center; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border2); flex-shrink: 0; }
+.dot.on { background: var(--card-accent); }
+.dot-label { font-size: 10px; color: var(--text3); margin-left: 4px; }
+
+/* Orbit group header */
+.orbit-group-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.orbit-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* Active week banner */
+.active-banner {
+  background: linear-gradient(135deg, var(--blue-bg) 0%, var(--bg2) 100%);
+  border: 1px solid var(--blue);
+  border-radius: var(--r);
+  padding: 16px 18px;
+  position: relative; overflow: hidden;
+}
+.active-banner::after {
+  content: '';
+  position: absolute; right: -20px; top: -20px;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: var(--blue);
+  opacity: 0.06;
+}
+.ab-week { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); margin-bottom: 4px; }
+.ab-name { font-family: var(--font-display); font-size: 24px; font-weight: 500; color: var(--text); font-style: italic; }
+.ab-note { font-size: 12px; color: var(--text2); margin-top: 8px; line-height: 1.5; }
+.ab-note-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* Schedule rows */
+.sched-row {
+  display: grid; grid-template-columns: 80px 1fr 24px;
+  gap: 10px; align-items: center;
+  padding: 10px 14px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+}
+.sched-row.current { border-color: var(--border2); background: var(--bg3); }
+.sched-week { font-size: 11px; color: var(--text3); }
+.sched-name { font-family: var(--font-display); font-size: 15px; font-weight: 300; }
+.sched-swap { background: none; border: 1px solid var(--border2); border-radius: 4px; color: var(--text3); cursor: pointer; width: 24px; height: 24px; font-size: 13px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.sched-swap:hover { color: var(--text); border-color: var(--accent); }
+
+/* Detail view */
+.detail-view { display: none; flex-direction: column; gap: 0; }
+.detail-view.open { display: flex; }
+.detail-back { background: none; border: none; color: var(--text3); font-family: var(--font-mono); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 0; margin-bottom: 16px; }
+.detail-back:hover { color: var(--text); }
+.detail-header { margin-bottom: 20px; }
+.detail-name { font-family: var(--font-display); font-size: 28px; font-weight: 500; font-style: italic; margin-bottom: 6px; }
+.detail-props { display: flex; gap: 8px; flex-wrap: wrap; }
+.detail-prop { font-size: 11px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border2); color: var(--text3); }
+
+.section-block { margin-bottom: 20px; }
+.section-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.note-box {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 12px 14px;
+  font-size: 13px; line-height: 1.6; color: var(--text2);
+  min-height: 60px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.note-box.editable { cursor: text; }
+.note-box.editable:focus { outline: none; border-color: var(--border2); color: var(--text); }
+.note-box[placeholder]:empty::before { content: attr(placeholder); color: var(--text3); font-style: italic; }
+
+/* Todos */
+.todo-list { display: flex; flex-direction: column; gap: 4px; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); }
+.todo-cb { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--border2); background: none; cursor: pointer; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.todo-cb.done { background: var(--teal); border-color: var(--teal); }
+.todo-text { flex: 1; font-size: 13px; line-height: 1.5; color: var(--text); outline: none; background: none; border: none; font-family: var(--font-mono); resize: none; min-height: 20px; }
+.todo-text.done { color: var(--text3); text-decoration: line-through; }
+.todo-del { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 14px; padding: 0; flex-shrink: 0; opacity: 0; transition: opacity 0.15s; }
+.todo-item:hover .todo-del { opacity: 1; }
+.add-todo { display: flex; gap: 8px; margin-top: 6px; }
+.add-todo input { flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 12px; font-size: 13px; color: var(--text); font-family: var(--font-mono); }
+.add-todo input:focus { outline: none; border-color: var(--border2); }
+.add-todo input::placeholder { color: var(--text3); }
+
+/* Session log */
+.log-list { display: flex; flex-direction: column; gap: 4px; }
+.log-item { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); }
+.log-date { font-size: 11px; color: var(--text3); white-space: nowrap; flex-shrink: 0; }
+.log-text { font-size: 12px; color: var(--text2); line-height: 1.5; flex: 1; }
+.add-log { display: flex; gap: 8px; margin-top: 6px; }
+.add-log input { flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 12px; font-size: 13px; color: var(--text); font-family: var(--font-mono); }
+.add-log input:focus { outline: none; border-color: var(--border2); }
+.add-log input::placeholder { color: var(--text3); }
+
+/* Buttons */
+.btn { padding: 8px 14px; border-radius: var(--r-sm); border: 1px solid var(--border2); background: var(--bg3); color: var(--text2); font-family: var(--font-mono); font-size: 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+.btn:hover { color: var(--text); border-color: var(--accent); }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 500; }
+.btn-accent:hover { background: var(--accent2); border-color: var(--accent2); color: var(--bg); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+
+/* Add interest form */
+.add-form { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.form-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; width: 60px; flex-shrink: 0; }
+.form-input { flex: 1; min-width: 100px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--r-sm); padding: 7px 10px; font-size: 13px; color: var(--text); font-family: var(--font-mono); }
+.form-input:focus { outline: none; border-color: var(--accent2); }
+.form-select { flex: 1; min-width: 100px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--r-sm); padding: 7px 10px; font-size: 13px; color: var(--text); font-family: var(--font-mono); cursor: pointer; }
+.form-select:focus { outline: none; }
+
+/* Sync bar */
+.sync-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 12px; }
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.sync-dot.ok { background: var(--teal); }
+.sync-dot.err { background: var(--pink); }
+.sync-dot.syncing { background: var(--amber); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.sync-text { color: var(--text3); flex: 1; }
+.sync-key-input { flex: 1; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--r-sm); padding: 5px 8px; font-size: 11px; color: var(--text2); font-family: var(--font-mono); }
+.sync-key-input:focus { outline: none; border-color: var(--accent2); }
+
+/* Orbit select pills */
+.orbit-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.orbit-pill { padding: 4px 12px; border-radius: 99px; font-size: 11px; font-family: var(--font-mono); cursor: pointer; border: 1px solid var(--border2); background: none; color: var(--text3); transition: all 0.15s; }
+.orbit-pill.sel-rotation { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+.orbit-pill.sel-simmering { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.orbit-pill.sel-resting { background: var(--bg3); border-color: var(--border2); color: var(--text2); }
+
+/* Stats */
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px; }
+.stat-val { font-family: var(--font-display); font-size: 26px; font-weight: 300; color: var(--accent); }
+.stat-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* Empty state */
+.empty { text-align: center; padding: 30px 20px; color: var(--text3); font-size: 13px; }
+
+/* Mobile bottom nav */
+@media (max-width: 480px) {
+  .main { padding: 14px; }
+  .topbar { padding: 12px 14px; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Orbit</div>
+    </div>
+    <div id="syncIndicator" class="sync-bar" style="padding:6px 10px;font-size:11px;cursor:pointer" onclick="showView('settings')" title="Sync settings">
+      <div class="sync-dot" id="syncDot"></div>
+      <span id="syncText" class="sync-text">local only</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="showView('dashboard')">Dashboard</button>
+      <button class="tab" onclick="showView('schedule')">Schedule</button>
+      <button class="tab" onclick="showView('interests')">Interests</button>
+      <button class="tab" onclick="showView('settings')">Sync</button>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div class="view active" id="view-dashboard">
+      <div id="activeBanner"></div>
+      <div id="dashboardGroups"></div>
+    </div>
+
+    <!-- SCHEDULE VIEW -->
+    <div class="view" id="view-schedule">
+      <div class="slabel">Next 8 weeks — click ⇄ to swap</div>
+      <div id="scheduleList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="stats-row" id="statsRow"></div>
+    </div>
+
+    <!-- INTERESTS VIEW -->
+    <div class="view" id="view-interests">
+      <div id="interestListView" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="add-form" id="addForm">
+        <div class="slabel">Add interest</div>
+        <div class="form-row">
+          <span class="form-label">Name</span>
+          <input class="form-input" id="newName" placeholder="e.g. Drawing"/>
+        </div>
+        <div class="form-row">
+          <span class="form-label">Orbit</span>
+          <select class="form-select" id="newOrbit">
+            <option value="rotation">In rotation</option>
+            <option value="simmering">Simmering</option>
+            <option value="resting">Resting</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <span class="form-label">Note</span>
+          <input class="form-input" id="newNote" placeholder="Where to pick up..."/>
+        </div>
+        <button class="btn btn-accent btn-sm" onclick="addInterest()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS / SYNC VIEW -->
+    <div class="view" id="view-settings">
+      <div class="slabel">Cloud sync via JSONbin</div>
+      <div style="font-size:12px;color:var(--text3);line-height:1.7;margin-bottom:12px">
+        JSONbin is a free service that stores your data in the cloud so it syncs across devices.<br><br>
+        1. Go to <strong style="color:var(--text2)">jsonbin.io</strong> and create a free account<br>
+        2. Create a new bin — copy the <strong style="color:var(--text2)">Bin ID</strong><br>
+        3. Go to API Keys — copy your <strong style="color:var(--text2)">Master Key</strong><br>
+        4. Paste both below and hit Save
+      </div>
+      <div class="add-form">
+        <div class="form-row">
+          <span class="form-label" style="width:80px">Bin ID</span>
+          <input class="form-input" id="binId" placeholder="6507a3f..."/>
+        </div>
+        <div class="form-row">
+          <span class="form-label" style="width:80px">Master Key</span>
+          <input class="form-input" id="masterKey" placeholder="$2a$10$..." type="password"/>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-accent btn-sm" onclick="saveSync()">Save & sync now</button>
+          <button class="btn btn-sm" onclick="exportData()">Export JSON</button>
+          <button class="btn btn-sm" onclick="importData()">Import JSON</button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.6">
+        Your data is also always saved locally in the browser — sync is additive, not required.
+        On a new device, enter the same Bin ID and Master Key to pull your data.
+      </div>
+    </div>
+
+    <!-- DETAIL VIEW (overlays) -->
+    <div class="detail-view" id="detailView">
+      <button class="detail-back" onclick="closeDetail()">← back</button>
+      <div class="detail-header">
+        <div class="detail-name" id="detailName"></div>
+        <div class="detail-props" id="detailProps"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">Where I left off</div>
+        <div class="note-box editable" id="detailNote" contenteditable="true"
+             placeholder="Update this before rotating out each week..."></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">This week's to-do</div>
+        <div class="todo-list" id="todoList"></div>
+        <div class="add-todo">
+          <input id="newTodoInput" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTodo()"/>
+          <button class="btn btn-sm" onclick="addTodo()">+</button>
+        </div>
+        <button class="btn btn-sm" style="margin-top:8px;color:var(--text3)" onclick="clearDoneTodos()">Clear done</button>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">Session log</div>
+        <div class="log-list" id="logList"></div>
+        <div class="add-log">
+          <input id="newLogInput" placeholder="What did you do today?" onkeydown="if(event.key==='Enter')addLog()"/>
+          <button class="btn btn-sm" onclick="addLog()">Log</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">Orbit</div>
+        <div class="orbit-pills" id="orbitPills"></div>
+      </div>
+
+      <button class="btn" style="color:var(--pink);border-color:var(--pink);margin-top:4px;font-size:11px" onclick="deleteInterest()">Delete this interest</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ===================== STATE =====================
+const PALETTE = [
+  {accent:'--blue', bg:'--blue-bg'},
+  {accent:'--pink', bg:'--pink-bg'},
+  {accent:'--teal', bg:'--teal-bg'},
+  {accent:'--amber', bg:'--amber-bg'},
+  {accent:'--purple', bg:'--purple-bg'},
+];
+
+const ORBIT_LABELS = {rotation:'In rotation', simmering:'Simmering', resting:'Resting'};
+const ORBIT_ORDER = ['rotation','simmering','resting'];
+
+let state = {
+  interests: [
+    {id:'physics', name:'Physics', orbit:'rotation', note:'', todos:[], log:[], color:0},
+    {id:'music',   name:'Music',   orbit:'rotation', note:'', todos:[], log:[], color:1},
+    {id:'writing', name:'Writing', orbit:'rotation', note:'', todos:[], log:[], color:2},
+    {id:'filmmaking', name:'Filmmaking', orbit:'rotation', note:'', todos:[], log:[], color:3},
+    {id:'literature', name:'Literature', orbit:'simmering', note:'', todos:[], log:[], color:4},
+    {id:'movies',  name:'Movies',  orbit:'simmering', note:'', todos:[], log:[], color:0},
+  ],
+  schedule: [],
+};
+let currentDetailId = null;
+let currentView = 'dashboard';
+let syncConfig = {binId:'', masterKey:''};
+let syncStatus = 'local'; // local | syncing | ok | err
+
+// ===================== PERSISTENCE =====================
+function save() {
+  localStorage.setItem('orbit_state', JSON.stringify(state));
+  if (syncConfig.binId && syncConfig.masterKey) syncToCloud();
+}
+
+function load() {
+  const raw = localStorage.getItem('orbit_state');
+  if (raw) { try { state = JSON.parse(raw); } catch(e){} }
+  const sc = localStorage.getItem('orbit_sync');
+  if (sc) { try { syncConfig = JSON.parse(sc); } catch(e){} }
+}
+
+// ===================== CLOUD SYNC =====================
+async function syncToCloud() {
+  if (!syncConfig.binId || !syncConfig.masterKey) return;
+  setSyncStatus('syncing');
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${syncConfig.binId}`, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json','X-Master-Key': syncConfig.masterKey,'X-Bin-Versioning':'false'},
+      body: JSON.stringify(state)
+    });
+    if (!res.ok) throw new Error();
+    setSyncStatus('ok');
+  } catch(e) { setSyncStatus('err'); }
+}
+
+async function loadFromCloud() {
+  if (!syncConfig.binId || !syncConfig.masterKey) return;
+  setSyncStatus('syncing');
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${syncConfig.binId}/latest`, {
+      headers: {'X-Master-Key': syncConfig.masterKey}
+    });
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    if (data.record) {
+      state = data.record;
+      localStorage.setItem('orbit_state', JSON.stringify(state));
+      setSyncStatus('ok');
+      render();
+    }
+  } catch(e) { setSyncStatus('err'); }
+}
+
+function setSyncStatus(s) {
+  syncStatus = s;
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncText');
+  dot.className = 'sync-dot ' + (s==='ok'?'ok':s==='err'?'err':s==='syncing'?'syncing':'');
+  txt.textContent = s==='ok'?'synced':s==='err'?'sync error':s==='syncing'?'syncing...':'local only';
+}
+
+function saveSync() {
+  syncConfig.binId = document.getElementById('binId').value.trim();
+  syncConfig.masterKey = document.getElementById('masterKey').value.trim();
+  localStorage.setItem('orbit_sync', JSON.stringify(syncConfig));
+  loadFromCloud();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'orbit-backup.json'; a.click();
+}
+
+function importData() {
+  const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+  input.onchange = e => {
+    const fr = new FileReader();
+    fr.onload = ev => { try { state = JSON.parse(ev.target.result); save(); render(); } catch(e){} };
+    fr.readAsText(e.target.files[0]);
+  };
+  input.click();
+}
+
+// ===================== SCHEDULE =====================
+function getRotationPool() { return state.interests.filter(i=>i.orbit==='rotation'); }
+
+function ensureSchedule() {
+  const pool = getRotationPool();
+  if (!pool.length) { state.schedule = []; return; }
+  // Remove weeks with interests no longer in pool
+  state.schedule = state.schedule.filter(s => pool.find(p=>p.id===s.id));
+  for (let w = 0; w < 8; w++) {
+    if (!state.schedule[w]) {
+      const prev = state.schedule[w-1];
+      let next;
+      if (prev) {
+        const pi = pool.findIndex(p=>p.id===prev.id);
+        next = pool[(pi+1) % pool.length];
+      } else { next = pool[0]; }
+      state.schedule[w] = {id: next.id};
+    }
+  }
+  state.schedule = state.schedule.slice(0, 8);
+}
+
+function swapScheduleWeek(w) {
+  const pool = getRotationPool();
+  if (pool.length < 2) return;
+  const cur = state.schedule[w];
+  const pi = pool.findIndex(p=>p.id===cur.id);
+  state.schedule[w] = {id: pool[(pi+1)%pool.length].id};
+  save(); render();
+}
+
+// ===================== INTEREST HELPERS =====================
+function getInterest(id) { return state.interests.find(i=>i.id===id); }
+function getPalette(color) { return PALETTE[color % PALETTE.length]; }
+function getCSSVar(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function getAccentColor(color) { return `var(${getPalette(color).accent})`; }
+function getOrbitTag(orbit, color) {
+  const pal = getPalette(color);
+  const styles = {
+    rotation: `background:var(${pal.bg});border-color:var(${pal.accent});color:var(${pal.accent})`,
+    simmering:`background:var(--amber-bg);border-color:var(--amber);color:var(--amber)`,
+    resting:  `background:var(--bg3);border-color:var(--border2);color:var(--text3)`,
+  };
+  return `<span class="ic-orbit-tag" style="${styles[orbit]}">${ORBIT_LABELS[orbit]}</span>`;
+}
+
+// ===================== VIEWS =====================
+function showView(v) {
+  if (currentDetailId && v !== currentView) closeDetail();
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  const tabs = ['dashboard','schedule','interests','settings'];
+  const ti = tabs.indexOf(v);
+  if (ti >= 0) document.querySelectorAll('.tab')[ti].classList.add('active');
+  currentView = v;
+  if (v==='settings') {
+    document.getElementById('binId').value = syncConfig.binId || '';
+    document.getElementById('masterKey').value = syncConfig.masterKey || '';
+  }
+  render();
+}
+
+function openDetail(id) {
+  currentDetailId = id;
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('detailView').classList.add('open');
+  renderDetail();
+}
+
+function closeDetail() {
+  saveDetailNote();
+  currentDetailId = null;
+  document.getElementById('detailView').classList.remove('open');
+  showView(currentView);
+}
+
+// ===================== RENDER =====================
+function render() {
+  ensureSchedule();
+  if (currentView==='dashboard') renderDashboard();
+  if (currentView==='schedule') renderSchedule();
+  if (currentView==='interests') renderInterestList();
+  if (currentDetailId) renderDetail();
+}
+
+function renderDashboard() {
+  // Active banner
+  const banner = document.getElementById('activeBanner');
+  ensureSchedule();
+  const active = state.schedule[0] ? getInterest(state.schedule[0].id) : null;
+  if (active) {
+    const pal = getPalette(active.color);
+    banner.innerHTML = `
+      <div class="active-banner" style="border-color:var(${pal.accent});background:linear-gradient(135deg,var(${pal.bg}) 0%,var(--bg2) 100%)" onclick="openDetail('${active.id}')">
+        <div class="ab-week" style="color:var(${pal.accent})">Active this week</div>
+        <div class="ab-name">${active.name}</div>
+        ${active.note ? `<div style="margin-top:8px"><div class="ab-note-label">where you left off</div><div class="ab-note">${active.note}</div></div>` : ''}
+      </div>`;
+  } else { banner.innerHTML = ''; }
+
+  // Groups
+  const groups = document.getElementById('dashboardGroups');
+  let html = '';
+  ORBIT_ORDER.forEach(orbit => {
+    const items = state.interests.filter(i=>i.orbit===orbit);
+    if (!items.length) return;
+    html += `<div style="margin-bottom:4px"><div class="slabel" style="margin-bottom:8px">${ORBIT_LABELS[orbit]}</div>`;
+    items.forEach(int => {
+      const pal = getPalette(int.color);
+      const recentLogs = int.log ? int.log.slice(0,7) : [];
+      const today = new Date().toISOString().slice(0,10);
+      const dotsHtml = Array(7).fill(0).map((_,i)=>{
+        const d = new Date(); d.setDate(d.getDate()-6+i);
+        const ds = d.toISOString().slice(0,10);
+        const on = recentLogs.some(l=>l.date===ds);
+        return `<div class="dot ${on?'on':''}" style="${on?'background:var('+pal.accent+')':''}"></div>`;
+      }).join('');
+      html += `<div class="interest-card" style="--card-accent:var(${pal.accent})" onclick="openDetail('${int.id}')">
+        <div class="ic-top">
+          <div class="ic-name">${int.name}</div>
+          ${getOrbitTag(int.orbit, int.color)}
+        </div>
+        ${int.note ? `<div class="ic-note has-note">${int.note.slice(0,80)}${int.note.length>80?'…':''}</div>` : '<div class="ic-note">No re-entry note yet</div>'}
+        <div class="ic-dots">${dotsHtml}<span class="dot-label">last 7 days</span></div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  if (!state.interests.length) html = '<div class="empty">No interests yet — add some in the Interests tab</div>';
+  groups.innerHTML = html;
+}
+
+function renderSchedule() {
+  ensureSchedule();
+  const pool = getRotationPool();
+  const list = document.getElementById('scheduleList');
+  const weekStart = (offset) => {
+    const d = new Date();
+    const day = d.getDay();
+    const mon = new Date(d);
+    mon.setDate(d.getDate() - ((day+6)%7) + offset*7);
+    return mon;
+  };
+  const fmt = d => {
+    const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${m[d.getMonth()]} ${d.getDate()}`;
+  };
+  let html = '';
+  for (let w=0; w<8; w++) {
+    const s = state.schedule[w];
+    const int = s ? getInterest(s.id) : null;
+    const pal = int ? getPalette(int.color) : null;
+    const ws = weekStart(w);
+    html += `<div class="sched-row ${w===0?'current':''}">
+      <div class="sched-week">${w===0?'This week':fmt(ws)}</div>
+      <div class="sched-name" style="${pal?'color:var('+pal.accent+')':'color:var(--text3)'}">${int?int.name:'—'}</div>
+      ${pool.length>1?`<button class="sched-swap" onclick="swapScheduleWeek(${w})" title="Swap">⇄</button>`:'<div></div>'}
+    </div>`;
+  }
+  list.innerHTML = html || '<div class="empty">No interests in rotation</div>';
+
+  const stats = document.getElementById('statsRow');
+  stats.innerHTML = `
+    <div class="stat"><div class="stat-val">${pool.length}</div><div class="stat-lbl">In rotation</div></div>
+    <div class="stat"><div class="stat-val">${pool.length>0?pool.length+'w':'-'}</div><div class="stat-lbl">Cycle length</div></div>
+    <div class="stat"><div class="stat-val">${state.interests.filter(i=>i.orbit!=='rotation').length}</div><div class="stat-lbl">Parked</div></div>`;
+}
+
+function renderInterestList() {
+  const el = document.getElementById('interestListView');
+  let html = '';
+  ORBIT_ORDER.forEach(orbit => {
+    const items = state.interests.filter(i=>i.orbit===orbit);
+    if (!items.length) return;
+    html += `<div class="slabel">${ORBIT_LABELS[orbit]}</div>`;
+    items.forEach(int => {
+      const pal = getPalette(int.color);
+      html += `<div class="interest-card" style="--card-accent:var(${pal.accent})" onclick="openDetail('${int.id}')">
+        <div class="ic-top">
+          <div class="ic-name">${int.name}</div>
+          ${getOrbitTag(int.orbit, int.color)}
+        </div>
+        ${int.note?`<div class="ic-note has-note">${int.note.slice(0,60)}${int.note.length>60?'…':''}</div>`:''}
+      </div>`;
+    });
+  });
+  if (!state.interests.length) html = '<div class="empty">No interests yet</div>';
+  el.innerHTML = html;
+}
+
+function renderDetail() {
+  const int = getInterest(currentDetailId);
+  if (!int) return;
+  const pal = getPalette(int.color);
+
+  document.getElementById('detailName').textContent = int.name;
+  document.getElementById('detailName').style.color = `var(${pal.accent})`;
+
+  document.getElementById('detailProps').innerHTML = `
+    <span class="detail-prop">${ORBIT_LABELS[int.orbit]}</span>
+    ${int.log && int.log.length ? `<span class="detail-prop">${int.log.length} sessions logged</span>` : ''}`;
+
+  const noteEl = document.getElementById('detailNote');
+  noteEl.textContent = int.note || '';
+
+  // Todos
+  const tl = document.getElementById('todoList');
+  tl.innerHTML = (int.todos||[]).map((t,i) => `
+    <div class="todo-item">
+      <div class="todo-cb ${t.done?'done':''}" onclick="toggleTodo(${i})">
+        ${t.done?'<svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>':''}
+      </div>
+      <textarea class="todo-text ${t.done?'done':''}" onblur="updateTodoText(${i},this.value)" rows="1">${t.text}</textarea>
+      <button class="todo-del" onclick="deleteTodo(${i})">×</button>
+    </div>`).join('');
+
+  // Log
+  const ll = document.getElementById('logList');
+  ll.innerHTML = (int.log||[]).slice(0,20).map(l=>`
+    <div class="log-item">
+      <span class="log-date">${l.date}</span>
+      <span class="log-text">${l.text}</span>
+    </div>`).join('') || '<div class="empty" style="padding:10px">No sessions logged yet</div>';
+
+  // Orbit pills
+  const op = document.getElementById('orbitPills');
+  op.innerHTML = ORBIT_ORDER.map(o=>`
+    <button class="orbit-pill ${int.orbit===o?'sel-'+o:''}" onclick="setOrbit('${o}')">${ORBIT_LABELS[o]}</button>`).join('');
+}
+
+// ===================== DETAIL ACTIONS =====================
+function saveDetailNote() {
+  if (!currentDetailId) return;
+  const int = getInterest(currentDetailId);
+  if (!int) return;
+  int.note = document.getElementById('detailNote').textContent.trim();
+  save();
+}
+
+function addTodo() {
+  const input = document.getElementById('newTodoInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const int = getInterest(currentDetailId);
+  if (!int.todos) int.todos = [];
+  int.todos.push({text, done: false});
+  input.value = '';
+  save(); renderDetail();
+}
+
+function toggleTodo(i) {
+  const int = getInterest(currentDetailId);
+  int.todos[i].done = !int.todos[i].done;
+  save(); renderDetail();
+}
+
+function updateTodoText(i, val) {
+  const int = getInterest(currentDetailId);
+  int.todos[i].text = val;
+  save();
+}
+
+function deleteTodo(i) {
+  const int = getInterest(currentDetailId);
+  int.todos.splice(i, 1);
+  save(); renderDetail();
+}
+
+function clearDoneTodos() {
+  const int = getInterest(currentDetailId);
+  int.todos = (int.todos||[]).filter(t=>!t.done);
+  save(); renderDetail();
+}
+
+function addLog() {
+  const input = document.getElementById('newLogInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const int = getInterest(currentDetailId);
+  if (!int.log) int.log = [];
+  int.log.unshift({date: new Date().toISOString().slice(0,10), text});
+  input.value = '';
+  save(); renderDetail();
+}
+
+function setOrbit(orbit) {
+  const int = getInterest(currentDetailId);
+  int.orbit = orbit;
+  state.schedule = [];
+  ensureSchedule();
+  save(); renderDetail();
+}
+
+function deleteInterest() {
+  if (!confirm(`Delete "${getInterest(currentDetailId).name}"?`)) return;
+  state.interests = state.interests.filter(i=>i.id!==currentDetailId);
+  state.schedule = [];
+  closeDetail();
+  save();
+}
+
+// ===================== ADD INTEREST =====================
+function addInterest() {
+  const name = document.getElementById('newName').value.trim();
+  if (!name) return;
+  const orbit = document.getElementById('newOrbit').value;
+  const note = document.getElementById('newNote').value.trim();
+  const usedColors = state.interests.map(i=>i.color);
+  const color = PALETTE.findIndex((_,i)=>!usedColors.includes(i));
+  const id = name.toLowerCase().replace(/\s+/g,'_') + '_' + Date.now();
+  state.interests.push({id, name, orbit, note, todos:[], log:[], color: color>=0?color:state.interests.length%PALETTE.length});
+  document.getElementById('newName').value='';
+  document.getElementById('newNote').value='';
+  state.schedule=[];
+  save(); render();
+}
+
+// ===================== INIT =====================
+load();
+ensureSchedule();
+render();
+if (syncConfig.binId && syncConfig.masterKey) loadFromCloud();
+setSyncStatus(syncConfig.binId ? 'ok' : 'local');
+
+// Auto-save note on blur
+document.getElementById('detailNote').addEventListener('blur', saveDetailNote);
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js")}</script>
+</body>
+</html>
